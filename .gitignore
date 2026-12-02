@@ -1,0 +1,41 @@
+# ---------- Python ----------
+__pycache__/
+*.py[cod]
+*$py.class
+.pydeps/
+*.egg-info/
+.venv/
+venv/
+
+# ---------- 构建产物 ----------
+node_modules/
+dist/
+target/
+*.class
+
+# ---------- 密钥与本地配置（绝不提交）----------
+.env
+.env.local
+*.local.json
+*_RsaKey*.txt
+*.pem
+*.key
+id_rsa*
+id_ed25519*
+authorized_keys
+known_hosts
+
+# ---------- 数据与临时文件 ----------
+*.log
+*.part
+*.nc
+*.h5
+*.tmp
+
+# ---------- 工具目录 ----------
+.workbuddy/
+
+# ---------- 系统 ----------
+.DS_Store
+Thumbs.db
+desktop.ini

@@ -234,8 +234,8 @@
                     ✕
                 </button>
 
-                <div class="flex min-h-0 flex-1 flex-col gap-3 pt-10">
-                    <div class="flex items-center justify-between gap-2">
+                <div class="flex min-h-0 flex-1 flex-col gap-3">
+                    <div class="flex items-center justify-between gap-2 pr-12">
                         <div class="pipe-section-title">矿区风浪流趋势</div>
                     </div>
                     <div class="pipe-weather-strip">

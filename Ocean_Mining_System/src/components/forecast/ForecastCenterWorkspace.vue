@@ -18,8 +18,8 @@
                                 <div class="truncate text-[18px] font-bold text-white">{{ selectedTarget?.name || '请选择矿区' }}</div>
                                 <span :class="['shrink-0 text-[14px] font-bold', dataStatusClass]">{{ dataStatusText }}</span>
                             </div>
-                            <div v-if="station?.lng != null && station?.lat != null" class="mt-1.5 text-[16px] font-medium tabular-nums text-[#d7e6f2]">
-                                经度 {{ formatNumber(station.lng, 4) }}° · 纬度 {{ formatNumber(station.lat, 4) }}°
+                            <div v-if="summary?.longitude != null && summary?.latitude != null" class="mt-1.5 text-[16px] font-medium tabular-nums text-[#d7e6f2]">
+                                经度 {{ formatNumber(summary.longitude, 4) }}° · 纬度 {{ formatNumber(summary.latitude, 4) }}°
                             </div>
                         </div>
 
@@ -27,10 +27,6 @@
                             <div class="mb-2 flex items-center justify-between"><div class="text-[16px] font-bold text-cyan-200">预报矿区</div><div class="text-[14px] text-[#9bbad0]">{{ targets.length }} 个</div></div>
                             <div class="grid gap-2">
                                 <button v-for="target in targets" :key="target.id" type="button" :class="['border px-3.5 py-2.5 text-left text-[17px] font-bold transition-colors', target.id === targetId ? 'border-cyan-300 bg-cyan-950/60 text-white' : 'border-slate-700 bg-slate-950/40 text-[#d7e6f2] hover:border-cyan-500 hover:text-white']" :aria-pressed="target.id === targetId" @click="selectMine(target.id)">{{ target.name }}</button>
-                            </div>
-                            <div v-if="stationOptions.length > 1" class="mt-3 flex items-center gap-3 text-[15px] font-semibold text-[#d7e6f2]">
-                                <span class="shrink-0">预报站点</span>
-                                <PanelSelect :model-value="siteId" class="flex-1" :options="stationOptions" label="预报站点" overlay :max-height="180" @update:model-value="value => selectMine(targetId, value)" />
                             </div>
                         </div>
 
@@ -139,7 +135,6 @@ import * as echarts from 'echarts';
 import { downloadForecastTargetBulletin, fetchForecastTarget, fetchForecastTargets } from '../../api/forecastWarningBuoy.js';
 import { forecastInitialTime, forecastTargetSeries } from '../../utils/forecastReportText.js';
 import { chartAxisLabel, chartAxisName, chartLegendText, chartTooltipStyle } from '../../utils/chartTypography.js';
-import PanelSelect from '../common/PanelSelect.vue';
 
 const props = defineProps({ show: Boolean });
 const emit = defineEmits(['close', 'selectTarget']);
@@ -159,18 +154,17 @@ let requestSerial = 0;
 const ranges = [{ value: '12h', label: '12小时' }, { value: '7d', label: '7天' }, { value: '15d', label: '15天' }];
 const rangeLabel = computed(() => summary.value?.rangeLabel || ranges.find(item => item.value === range.value)?.label || '--');
 const selectedTarget = computed(() => targets.value.find(target => target.id === targetId.value));
-const station = computed(() => selectedTarget.value?.stations.find(item => item.id === siteId.value));
-const stationOptions = computed(() => (selectedTarget.value?.stations || []).map(item => ({ value: item.id, label: item.label })));
 const initialTime = computed(() => forecastInitialTime(summary.value ? [summary.value] : []).replace(' UTC+08:00', ''));
 const selectMine = async (id, preferredSite, locate = true) => {
     targets.value = await fetchForecastTargets();
-    const target = targets.value.find(item => item.id === id) || (!id && targets.value[0]);
+    // 默认优先北京先驱（当前有预报数据的矿区），其余取第一个
+    const target = targets.value.find(item => item.id === id)
+        || targets.value.find(item => item.id === 'BPHDCPMN1')
+        || targets.value[0];
     if (!props.show || !target) return false;
-    const next = target.stations.find(item => item.id === Number(preferredSite))
-        || (targetId.value === id && station.value) || target.stations[0];
     targetId.value = target.id;
-    siteId.value = next?.id ?? null;
-    emit('selectTarget', target, next, locate);
+    siteId.value = null;   // 始终展示矿区聚合值，不按站点
+    emit('selectTarget', target, null, locate);
     return true;
 };
 defineExpose({ selectMine });
@@ -216,8 +210,9 @@ const renderChart = async () => {
     if (!props.show || !chartRef.value) return;
     if (!chart || chart.getDom() !== chartRef.value) { chart?.dispose(); chart = echarts.init(chartRef.value); }
     const labels = series.value.map((item) => range.value === '12h' ? formatAxisDate(item.forecastTime) : item.forecastDate || '--');
-    const line = (name, field, color, yAxisIndex = 0, dashed = false) => ({ name, type: 'line', smooth: true, yAxisIndex, showSymbol: false, connectNulls: false, data: series.value.map((item) => toNumber(item?.[field])), lineStyle: { width: dashed ? 1.2 : 2, type: dashed ? 'dashed' : 'solid', opacity: dashed ? 0.65 : 1, color }, itemStyle: { color } });
-    chart.setOption({ backgroundColor: 'transparent', color: ['#22d3ee', '#67e8f9', '#facc15', '#fde68a', '#a78bfa', '#c4b5fd', '#fb923c'], tooltip: { trigger: 'axis', ...chartTooltipStyle(), axisPointer: { type: 'line', lineStyle: { color: '#67e8f9' } } }, legend: { top: 0, left: 0, right: 0, itemWidth: 16, itemHeight: 8, itemGap: 14, textStyle: chartLegendText(), data: ['平均风速', '最大风速', '平均浪高', '最大浪高', '平均流速', '最大流速', '最大阵风'] }, grid: { left: 60, right: 60, top: 56, bottom: 38 }, xAxis: { type: 'category', data: labels, axisLabel: chartAxisLabel({ hideOverlap: true }), axisLine: { lineStyle: { color: '#47657e' } } }, yAxis: [{ type: 'value', name: '风/流 m/s', axisLabel: chartAxisLabel(), nameTextStyle: chartAxisName(), splitLine: { lineStyle: { color: 'rgba(148,179,204,.24)' } } }, { type: 'value', name: '浪高 m', position: 'right', axisLabel: chartAxisLabel(), nameTextStyle: chartAxisName(), splitLine: { show: false } }], series: [line('平均风速', 'windSpeedAvg', '#22d3ee'), line('最大风速', 'windSpeedMax', '#67e8f9', 0, true), line('平均浪高', 'waveHeightAvg', '#facc15', 1), line('最大浪高', 'waveHeightMax', '#fde68a', 1, true), line('平均流速', 'currentSpeedAvg', '#a78bfa'), line('最大流速', 'currentSpeedMax', '#c4b5fd', 0, true), line('最大阵风', 'gustMax', '#fb923c', 0, true)] }, true);
+    const tooltipValue = (value) => (value === null || value === undefined || !Number.isFinite(Number(value)) ? '--' : Number(value).toFixed(4));
+    const line = (name, field, color, yAxisIndex = 0, dashed = false) => ({ name, type: 'line', smooth: true, yAxisIndex, showSymbol: false, connectNulls: false, data: series.value.map((item) => toNumber(item?.[field])), tooltip: { valueFormatter: tooltipValue }, lineStyle: { width: dashed ? 1.2 : 2, type: dashed ? 'dashed' : 'solid', opacity: dashed ? 0.65 : 1, color }, itemStyle: { color } });
+    chart.setOption({ backgroundColor: 'transparent', color: ['#22d3ee', '#67e8f9', '#facc15', '#fde68a', '#a78bfa', '#c4b5fd', '#fb923c'], tooltip: { trigger: 'axis', ...chartTooltipStyle(), confine: true, appendToBody: false, extraCssText: 'z-index: 9999; max-width: 320px; white-space: nowrap;', axisPointer: { type: 'line', lineStyle: { color: '#67e8f9' } } }, legend: { top: 0, left: 0, right: 0, itemWidth: 16, itemHeight: 8, itemGap: 14, textStyle: chartLegendText(), data: ['平均风速', '最大风速', '平均浪高', '最大浪高', '平均流速', '最大流速', '最大阵风'] }, grid: { left: 60, right: 60, top: 56, bottom: 38 }, xAxis: { type: 'category', data: labels, axisLabel: chartAxisLabel({ hideOverlap: true }), axisLine: { lineStyle: { color: '#47657e' } } }, yAxis: [{ type: 'value', name: '风/流 m/s', axisLabel: chartAxisLabel(), nameTextStyle: chartAxisName(), splitLine: { lineStyle: { color: 'rgba(148,179,204,.24)' } } }, { type: 'value', name: '浪高 m', position: 'right', axisLabel: chartAxisLabel(), nameTextStyle: chartAxisName(), splitLine: { show: false } }], series: [line('平均风速', 'windSpeedAvg', '#22d3ee'), line('最大风速', 'windSpeedMax', '#67e8f9', 0, true), line('平均浪高', 'waveHeightAvg', '#facc15', 1), line('最大浪高', 'waveHeightMax', '#fde68a', 1, true), line('平均流速', 'currentSpeedAvg', '#a78bfa'), line('最大流速', 'currentSpeedMax', '#c4b5fd', 0, true), line('最大阵风', 'gustMax', '#fb923c', 0, true)] }, true);
 };
 
 const loadData = async () => {

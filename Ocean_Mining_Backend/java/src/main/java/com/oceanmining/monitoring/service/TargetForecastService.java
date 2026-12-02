@@ -44,30 +44,30 @@ public class TargetForecastService {
 
     private final MiningOverviewService overview;
     private final ForecastDataService forecasts;
+    private final PointForecastService pointService;
     private final JdbcTemplate db;
     private final ObjectMapper json;
 
-    public TargetForecastService(MiningOverviewService overview, ForecastDataService forecasts, JdbcTemplate db, ObjectMapper json) {
+    public TargetForecastService(MiningOverviewService overview, ForecastDataService forecasts,
+                                 PointForecastService pointService, JdbcTemplate db, ObjectMapper json) {
         this.overview = overview;
         this.forecasts = forecasts;
+        this.pointService = pointService;
         this.db = db;
         this.json = json;
     }
 
     public List<Target> targets() {
-        List<MiningOverviewSiteDTO> sites = overview.getSites(null);
-        return ServiceMiningAreas.ALL.stream().map(area -> target(area, sites)).toList();
+        List<PointForecastService.PointStation> all = pointService.stations();
+        return ServiceMiningAreas.ALL.stream().map(area -> target(area, all)).toList();
     }
 
-    private Target target(ServiceMiningAreas.Area area, List<MiningOverviewSiteDTO> sites) {
-        List<Station> stations = new ArrayList<>();
-        for (var binding : area.stations()) {
-            sites.stream()
-                    .filter(site -> area.id().equals(site.getSiteCode()) && binding.sourceRegion().equals(site.getRegionName()))
-                    .findFirst()
-                    .ifPresent(site -> stations.add(new Station(site.getId(), binding.label(), site.getLng(), site.getLat())));
-        }
-        return new Target(area.id(), area.name(), area.ocean(), List.copyOf(stations));
+    private Target target(ServiceMiningAreas.Area area, List<PointForecastService.PointStation> all) {
+        List<Station> stations = all.stream()
+                .filter(p -> area.id().equals(p.areaId()))
+                .map(p -> new Station(p.id(), p.code(), p.lng(), p.lat()))
+                .toList();
+        return new Target(area.id(), area.name(), area.ocean(), stations);
     }
 
     public JsonNode geometry(String id) throws JsonProcessingException {
@@ -83,28 +83,41 @@ public class TargetForecastService {
     }
 
     public Product product(String id, Long siteId, ForecastRange range, boolean includeHourly) {
-        Target target = target(ServiceMiningAreas.require(id), overview.getSites(null));
-        Station station = siteId == null ? target.stations().stream().findFirst().orElse(null)
+        ServiceMiningAreas.Area area = ServiceMiningAreas.require(id);
+        Target target = target(area, pointService.stations());
+        // siteId 为空表示“全区聚合”，不为空表示单个采样点
+        Station station = siteId == null ? null
                 : target.stations().stream().filter(s -> s.id().equals(siteId)).findFirst()
                         .orElseThrow(() -> new ResourceNotFoundException("预报站点不属于该矿区"));
         boolean hourly = range == ForecastRange.HOURS_12;
         ForecastSummaryDTO summary = new ForecastSummaryDTO();
         summary.setRegionCode(id);
-        summary.setRegionName(station == null || station.label().isEmpty() ? target.name() : target.name() + " · " + station.label());
+        summary.setRegionName(station == null ? target.name() : target.name() + " · " + station.label());
         summary.setTimeRange(range.getCode());
         summary.setRangeLabel(range.getDisplayName());
         summary.setDataComplete(false);
-        List<Point> points = List.of(), hourlyPoints = includeHourly ? List.of() : null;
         if (station != null) {
             summary.setLongitude(station.lng());
             summary.setLatitude(station.lat());
-            List<SiteForecastHourlyDTO> rows = hourly || includeHourly
-                    ? overview.getSiteHourlyForecasts(station.id(), null, true) : List.of();
-            points = hourly ? hourly(rows, range, summary) : daily(station.id(), range, summary);
-            if (includeHourly && summary.getBaseDate() != null) {
-                Batch batch = new Batch(summary.getBaseDate(), summary.getRunCycle());
-                hourlyPoints = List.copyOf(pointsByTime(rows, batch).values());
+        } else {
+            // 全区聚合时用合同区中心点作为展示坐标
+            List<BigDecimal[]> center = db.query(
+                    "SELECT center_lng, center_lat FROM mining_regions WHERE contract_id = ?",
+                    (rs, i) -> new BigDecimal[]{rs.getBigDecimal(1), rs.getBigDecimal(2)}, id);
+            if (!center.isEmpty()) {
+                summary.setLongitude(center.get(0)[0]);
+                summary.setLatitude(center.get(0)[1]);
             }
+        }
+        Long pointId = station == null ? null : station.id();
+        List<Point> points = List.of(), hourlyPoints = includeHourly ? List.of() : null;
+        List<SiteForecastHourlyDTO> rows = (hourly || includeHourly)
+                ? pointService.hourly(id, pointId) : List.of();
+        points = hourly ? hourly(rows, range, summary)
+                : daily(pointService.daily(id, pointId), range, summary);
+        if (includeHourly && summary.getBaseDate() != null) {
+            Batch batch = new Batch(summary.getBaseDate(), summary.getRunCycle());
+            hourlyPoints = List.copyOf(pointsByTime(rows, batch).values());
         }
         forecasts.summarizePoints(summary, points);
         return new Product(target, station, new ForecastReportData(summary, points, hourly), hourlyPoints);
@@ -150,8 +163,7 @@ public class TargetForecastService {
         return points;
     }
 
-    private List<Point> daily(Long siteId, ForecastRange range, ForecastSummaryDTO summary) {
-        List<SiteForecastDailyDTO> rows = overview.getSiteDailyForecasts(siteId, true);
+    private List<Point> daily(List<SiteForecastDailyDTO> rows, ForecastRange range, ForecastSummaryDTO summary) {
         Batch batch = latest(rows.stream().filter(row -> row.getForecastDate() != null)
                 .map(row -> new Batch(row.getBaseDate(), row.getRunCycle())).toList());
         if (batch == null) return List.of();
