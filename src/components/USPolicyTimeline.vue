@@ -21,6 +21,15 @@
                             美国深海采矿政策动态
                         </h3>
                     </div>
+                    <button
+                        class="absolute right-4 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-md border border-cyan-400/30 bg-slate-900/50 text-cyan-200 transition-all hover:border-cyan-300 hover:bg-cyan-500/15 hover:text-white"
+                        title="关闭"
+                        @click="emit('close')"
+                    >
+                        <el-icon :size="16">
+                            <Close />
+                        </el-icon>
+                    </button>
                 </div>
 
                 <!-- 时间线内容 -->
@@ -357,7 +366,7 @@ const props = defineProps({
     }
 });
 
-defineEmits(['close']);
+const emit = defineEmits(['close']);
 
 const scrollContainer = ref(null);
 let scrollInterval = null;

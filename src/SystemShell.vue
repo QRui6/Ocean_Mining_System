@@ -439,7 +439,7 @@
                 
                 <!-- 美国政策动态时间线 - 新版（横向底部） -->
                 <USPolicyTimeline 
-                    :show="showUSPolicyDynamicsEffect"
+                    :show="showUSPolicyDynamicsPanel"
                     @close="handleClosePolicyDynamics"
                 />
                 
@@ -835,10 +835,10 @@ export default {
         // 组件引用
         const shipTrackingPanelRef = ref(null);
         
-        // 当前选中的顶部选项卡（默认：矿区管理）
-        const currentTab = ref('矿区管理');
+        // 当前选中的顶部选项卡（默认：矿区监测）
+        const currentTab = ref('矿区监测');
         
-        // 各个功能面板的显示状态（默认：矿区管理选项卡）
+        // 各个功能面板的显示状态（默认：矿区监测选项卡）
         const activePanels = ref({
             list: false,          // 矿区列表（底部表格）
             mapTools: false,      // 地图工具栏
@@ -1021,6 +1021,7 @@ export default {
         // 政策动态时间线显示状态
         const showPolicyDynamicsTimeline = ref(false);
         const showUSCountryPolicyDynamics = ref(false);
+        const showUSPolicyDynamicsPanel = ref(false);
         const policyDynamicsCountry = ref('美国');
         
         // 各国态度显示状态
@@ -3883,7 +3884,7 @@ export default {
          * 1. 更新当前选项卡状态
          * 2. 根据选项卡切换右侧功能面板
          * 3. 非"一图一表"选项卡时，关闭所有面板
-         * 4. 矿区管理和地质调查选项卡切换到2D模式
+         * 4. 矿区监测和地质调查选项卡切换到2D模式
          * 5. 气象监测选项卡切换到3D模式
          */
         const handleTabChange = async (tab) => {
@@ -3895,8 +3896,8 @@ export default {
             }
             
             // 根据选项卡切换地图模式
-            if (tab === '矿区管理' || tab === '地质调查' || tab === '大洋钻探' || tab === '态势总览') {
-                // 矿区管理、地质调查、大洋钻探、态势总览：切换到2D平面模式
+            if (tab === '矿区监测' || tab === '地质调查' || tab === '大洋钻探' || tab === '态势总览') {
+                // 矿区监测、地质调查、大洋钻探、态势总览：切换到2D平面模式
                 if (mapContainerRef.value && mapContainerRef.value.switchTo3D) {
                     console.log('🗺️ 切换到2D平面模式');
                     mapContainerRef.value.switchTo2D();
@@ -3916,8 +3917,8 @@ export default {
             }
             
             // 根据选项卡切换右侧功能面板
-            if (tab === '矿区管理') {
-                // 矿区管理：自动打开矿区查询和数据统计面板，关闭气象图层
+            if (tab === '矿区监测') {
+                // 矿区监测：自动打开矿区查询和数据统计面板，关闭气象图层
                 showTimeline.value = false;
                 activePanels.value = {
                     list: false,
@@ -4745,6 +4746,7 @@ export default {
         const handleShowPolicyDynamics = (show, countries = []) => {
             console.log('📊 显示政策动态时间线:', show, countries);
             showPolicyDynamicsTimeline.value = show;
+            showUSPolicyDynamicsPanel.value = show;
             
             // 如果有选中的国家，使用第一个国家
             if (countries && countries.length > 0) {
@@ -4788,8 +4790,11 @@ export default {
             console.log('🇺🇸 国家筛选联动美国政策动态:', show, country);
             showUSCountryPolicyDynamics.value = show;
             if (show) {
+                showUSPolicyDynamicsPanel.value = true;
                 policyDynamicsCountry.value = country || '美国';
                 focusUSPolicyDynamicsView();
+            } else if (!showPolicyDynamicsTimeline.value) {
+                showUSPolicyDynamicsPanel.value = false;
             }
         };
         
@@ -4798,8 +4803,7 @@ export default {
          */
         const handleClosePolicyDynamics = () => {
             console.log('❌ 关闭政策动态时间线');
-            showPolicyDynamicsTimeline.value = false;
-            showUSCountryPolicyDynamics.value = false;
+            showUSPolicyDynamicsPanel.value = false;
         };
         
         /**
@@ -5222,6 +5226,7 @@ export default {
             handleCloseScenarioSimulation,
             showPolicyDynamicsTimeline,
             showUSCountryPolicyDynamics,
+            showUSPolicyDynamicsPanel,
             showUSPolicyDynamicsEffect,
             policyDynamicsCountry,
             handleShowPolicyDynamics,

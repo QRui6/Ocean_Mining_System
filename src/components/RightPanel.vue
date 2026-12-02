@@ -80,7 +80,7 @@ export default {
         },
         currentTab: {
             type: String,
-            default: '矿区管理'
+            default: '矿区监测'
         }
     },
     emits: ['toggleList', 'toggleMapTools', 'toggleQuery', 'toggleLayers', 'toggleWeatherLayers', 'toggleShipSearch', 'toggleRoutePlan', 'toggleHistoryTrack', 'toggleShipList', 'toggleRouteWeather', 'toggleAreaMonitor', 'toggleMiningWeatherMonitor', 'toggleMiningData', 'toggleResearchVesselList', 'toggleRouteDemo', 'toggleGeologicalSurvey', 'toggleDrillingPanel', 'toggleDrillingStatistics', 'toggleCoordinateCollector', 'togglePolygonDrawer', 'toggleResourcePotential', 'togglePolarStations', 'togglePolarSovereignty', 'togglePolarPanel', 'toggleSituationOverview', 'toggleCableList', 'toggleCableStatistics', 'toggleArcticRouteList', 'toggleArcticRouteStatistics', 'toggleIcebreakerList', 'toggleIcebreakerStatistics'],
@@ -136,8 +136,8 @@ export default {
                     console.log(`🚧 "${tool}" 功能开发中...`);
                 }
             }
-            // 矿区管理选项卡的功能
-            else if (props.currentTab === '矿区管理') {
+            // 矿区监测选项卡的功能
+            else if (props.currentTab === '矿区监测') {
                 if (tool === '矿区列表') {
                     emit('toggleList');
                 } else if (tool === '矿区查询') {
@@ -243,8 +243,8 @@ export default {
                 if (tool === '北极航线统计') return props.activePanels.arcticRouteStatistics;
             }
             
-            // 矿区管理选项卡的功能
-            if (props.currentTab === '矿区管理') {
+            // 矿区监测选项卡的功能
+            if (props.currentTab === '矿区监测') {
                 if (tool === '矿区列表') return props.activePanels.list;
                 if (tool === '矿区查询') return props.activePanels.query;
                 if (tool === '图层控制') return props.activePanels.layers;

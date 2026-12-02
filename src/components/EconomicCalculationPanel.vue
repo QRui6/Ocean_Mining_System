@@ -944,21 +944,34 @@ export default {
             const labels = [
                 '海洋采矿预测',
                 `${currentYear}\n中国`,
-                `${currentYear}\n全球`,
-                ...forecastYears.map(year => `${year}\nIEA预测`)
+                `${currentYear}\n全球`
             ];
             const values = [
                 currentPredicted,
                 chinaBase,
-                globalBase,
-                ...forecastYears.map(year => forecastSeries[year] ?? 0)
+                globalBase
             ];
             const categories = [
                 '预测值',
                 '中国',
-                '全球',
-                ...forecastYears.map(() => 'IEA预测')
+                '全球'
             ];
+
+            if (metal === 'mn' && (isProduction || isValue)) {
+                const manganese2025Production = this.chartDataSource.current.productionHistory?.global?.mn?.['2025'];
+
+                if (manganese2025Production !== undefined) {
+                    labels.push('2025\n全球');
+                    values.push(isValue ? manganese2025Production * this.currentNoduleData.metalPrices[metal] : manganese2025Production);
+                    categories.push('全球');
+                }
+            }
+
+            if (metal !== 'mn') {
+                labels.push(...forecastYears.map(year => `${year}\nIEA预测`));
+                values.push(...forecastYears.map(year => forecastSeries[year] ?? 0));
+                categories.push(...forecastYears.map(() => 'IEA预测'));
+            }
 
             return {
                 labels,

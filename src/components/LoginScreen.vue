@@ -385,9 +385,10 @@ export default {
 
 .login-overview {
     position: absolute;
-    top: auto;
-    bottom: 53vh;
+    top: 50%;
+    bottom: auto;
     left: -40px;
+    transform: translateY(-50%);
     z-index: 3;
     width: clamp(500px, 34vw, 620px);
     height: 368px;
@@ -718,44 +719,12 @@ export default {
     z-index: 2;
     display: block;
     margin: 0;
-    color: transparent;
-    background: linear-gradient(180deg, #ffffff 0%, #ffffff 34%, #f8fdff 72%, #edf9ff 100%);
-    background-clip: text;
-    -webkit-background-clip: text;
-    -webkit-text-stroke: 0.45px rgba(255, 255, 255, 0.34);
+    color: #f7fbff;
     font-size: 0.8rem;
     line-height: 1.2;
-    font-weight: 700;
-    letter-spacing: 0.045em;
-    text-shadow:
-        0 1px 0 rgba(255, 255, 255, 0.44),
-        0 4px 10px rgba(0, 0, 0, 0.14),
-        0 0 18px rgba(238, 249, 255, 0.24);
-    filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.1));
-    isolation: isolate;
-}
-
-.overview-module__name::before,
-.overview-module__name::after {
-    content: attr(data-text);
-    position: absolute;
-    inset: 0;
-    white-space: nowrap;
-    pointer-events: none;
-}
-
-.overview-module__name::before {
-    z-index: -2;
-    transform: translate(0.035em, 0.062em);
-    color: rgba(5, 22, 36, 0.24);
-    filter: blur(0.6px);
-}
-
-.overview-module__name::after {
-    z-index: -1;
-    transform: translate(0.018em, 0.032em);
-    color: rgba(255, 255, 255, 0.34);
-    mix-blend-mode: screen;
+    font-weight: 600;
+    letter-spacing: 0.035em;
+    text-shadow: 0 1px 3px rgba(0, 16, 32, 0.46);
 }
 
 .login-card {

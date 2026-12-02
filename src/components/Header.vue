@@ -148,7 +148,7 @@ export default {
         // 当前时间（用于右上角时间显示）
         const time = ref(new Date());
         
-        // 当前激活的选项卡（默认：矿区管理）
+        // 当前激活的选项卡（默认：矿区监测）
         const activeTab = ref(TOP_TABS[1]);
         
         // 当前悬停的选项卡

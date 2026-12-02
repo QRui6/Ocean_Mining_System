@@ -61,7 +61,7 @@
             </div>
             <div class="grid grid-cols-2 gap-1.5 mb-2.5">
               <div>
-                <label class="text-xs text-gray-400 mb-0.5 block">现可行性分析（年）</label>
+                <label class="text-xs text-gray-400 mb-0.5 block">预可行性分析（年）</label>
                 <input v-model.number="params.feasibilityYears" type="number" class="w-full bg-gray-700/80 text-white px-1.5 py-0.5 rounded border border-gray-600 focus:border-cyan-500 focus:outline-none text-xs transition-colors" />
               </div>
               <div>
@@ -122,7 +122,7 @@
               <h3 class="text-xs font-bold text-cyan-300">固定投资（百万美元）</h3>
             </div>
             <div class="grid grid-cols-2 gap-1.5 text-xs items-center">
-              <span class="text-gray-400">现可行性研究</span>
+              <span class="text-gray-400">预可行性研究</span>
               <input v-model.number="params.investment.feasibility" type="number" class="bg-gray-700/80 text-white px-1.5 py-0.5 rounded border border-gray-600 focus:border-cyan-500 focus:outline-none text-xs transition-colors" />
               
               <span class="text-gray-400">采矿系统</span>
@@ -147,7 +147,7 @@
               <h3 class="text-xs font-bold text-cyan-300">金属价格（美元/吨）</h3>
             </div>
             <div class="grid grid-cols-2 gap-1.5 text-xs items-center">
-              <span class="text-gray-400">锰矿石</span>
+              <span class="text-gray-400">锰</span>
               <input v-model.number="params.metalPrices.manganese" type="number" class="bg-gray-700/80 text-white px-1.5 py-0.5 rounded border border-gray-600 focus:border-cyan-500 focus:outline-none text-xs transition-colors" />
               
               <span class="text-gray-400">镍</span>

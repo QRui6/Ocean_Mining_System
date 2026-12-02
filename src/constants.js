@@ -1,5 +1,5 @@
 
-export const APP_TITLE = "海洋地质调查信息监测与管理平台";
+export const APP_TITLE = "海洋地质与深海采矿监测与分析系统";
 export const APP_TITLE_EN = "Marine Geological Survey Information Monitoring and Management Platform";
 export const APP_TITLE_EN_SHORT = "Marine Geological Survey Platform";
 
@@ -432,7 +432,7 @@ export const MOCK_MINING_INFO = {
 // 顶部选项卡（6个，左4右2）
 export const TOP_TABS = [
     '态势总览',
-    '矿区管理',
+    '矿区监测',
     '地质调查',
     '大洋钻探',
     '船舶追踪',
@@ -444,7 +444,7 @@ export const TOP_TABS = [
 // 选项卡图标
 export const TAB_ICONS = {
     '态势总览': '',
-    '矿区管理': '',
+    '矿区监测': '',
     '地质调查': '',
     '大洋钻探': '',
     '船舶追踪': '',
@@ -464,7 +464,7 @@ export const TAB_TOOLS_MAPPING = {
         '海洋装备',
         '海洋机构',
     ],
-    '矿区管理': [
+    '矿区监测': [
         '地图工具',
         '矿区查询',
         '图层控制',
